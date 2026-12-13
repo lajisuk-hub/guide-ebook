@@ -15,15 +15,16 @@ button,input{font:inherit}
 .sp::after{content:"";position:absolute;top:0;bottom:0;width:9%;pointer-events:none}
 .sp.l::after{right:0;background:linear-gradient(to left,rgba(0,0,0,.16),rgba(0,0,0,.04) 45%,transparent)}
 .sp.r::after{left:0;background:linear-gradient(to right,rgba(0,0,0,.16),rgba(0,0,0,.04) 45%,transparent)}
-.sp .shade{position:absolute;inset:0;opacity:0;pointer-events:none}
-.sp.l .shade{background:linear-gradient(to left,rgba(0,0,0,.55),rgba(0,0,0,.12) 55%,transparent 90%)}
-.sp.r .shade{background:linear-gradient(to right,rgba(0,0,0,.55),rgba(0,0,0,.12) 55%,transparent 90%)}
+.sp .shade{position:absolute;top:0;bottom:0;width:100%;opacity:0;pointer-events:none}.sp.l .shade{right:0}.sp.r .shade{left:0}
+.sp.l .shade{background:linear-gradient(to left,rgba(0,0,0,.42),rgba(0,0,0,.30) 70%,transparent)}
+.sp.r .shade{background:linear-gradient(to right,rgba(0,0,0,.42),rgba(0,0,0,.30) 70%,transparent)}
 .sp.r.more{box-shadow:1px 0 0 #f1f1f1,2px 0 0 #cfcfcf,3px 0 0 #f1f1f1,4px 0 0 #cfcfcf,5px 0 0 #f1f1f1,6px 0 0 #bdbdbd,0 10px 26px rgba(0,0,0,.38)}
 .sp.l.more{box-shadow:-1px 0 0 #f1f1f1,-2px 0 0 #cfcfcf,-3px 0 0 #f1f1f1,-4px 0 0 #cfcfcf,-5px 0 0 #f1f1f1,-6px 0 0 #bdbdbd,0 10px 26px rgba(0,0,0,.38)}
 .leaf{position:absolute;top:0;transform-style:preserve-3d;pointer-events:none;--shf:0;--shb:0}
 .strip{position:absolute;top:0;transform-origin:left center;transform-style:preserve-3d}
 .strip i{position:absolute;inset:0;display:block;background-color:#fff;background-repeat:no-repeat;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .strip .f{--sh:var(--shf)}.strip .b{--sh:var(--shb);transform:rotateY(180deg);background-color:#f6f4ef}
+.strip{--shf:0;--shb:0}
 .hint{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:8px 16px;border-radius:20px;font-size:14px;white-space:nowrap;pointer-events:none;animation:fade 6s forwards}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 .vbar{position:relative;z-index:5;flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(20,24,34,.92)}

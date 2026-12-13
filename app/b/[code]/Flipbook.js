@@ -3,10 +3,12 @@
 // 넘김은 직접 만든 것(12-14): 종이 한 장이 책등을 축으로 살짝 휘면서 넘어간다(잡고 끌면 손을 따라옴).
 import { useEffect, useRef, useState } from 'react';
 
-const K = 8;          // 종이 한 장을 세로로 나눈 조각 수(휘어 보이게)
-const BEND = 50;      // 가장 많이 휠 때의 각도
-const TIME = 820;     // 한 장 넘기는 시간(ms)
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const K = 16;         // 종이 한 장을 세로로 나눈 조각 수(휘어 보이게)
+const BEND = 78;     // 가장 많이 휠 때의 각도
+const TIME = 980;    // 한 장 넘기는 시간(ms)
+const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+// 종이는 책등 쪽은 덜 휘고 바깥쪽(잡는 쪽)이 더 많이 휜다 — 조각마다 휘는 몫
+const WT = (() => { const a = []; let sum = 0; for (let i = 1; i < K; i += 1) { const v = Math.pow(i / (K - 1), 1.6) + 0.15; a.push(v); sum += v; } return a.map((v) => v / sum); })();
 
 export default function Flipbook({ title, center, pages, w, h }) {
   const stage = useRef(null), eng = useRef(null), curRef = useRef(0);
@@ -59,12 +61,22 @@ export default function Flipbook({ title, center, pages, w, h }) {
       const frame = (b, p, dir) => {
         if (base !== b) { base = b; put(sl, L(b)); put(sr, R(b + 1)); face('.f', R(b), false); face('.b', L(b + 1), true); leaf.style.display = 'block'; }
         const sn = Math.sin(Math.PI * p), bend = BEND * sn * dir;
-        strips[0].style.transform = `rotateY(${-180 * p + bend / 2}deg)`;
-        for (let i = 1; i < K; i += 1) strips[i].style.transform = `rotateY(${-bend / (K - 1)}deg)`;
-        leaf.style.setProperty('--shf', (0.02 + 0.13 * sn).toFixed(3));
-        leaf.style.setProperty('--shb', (0.02 + 0.13 * sn).toFixed(3));
-        sr.querySelector('.shade').style.opacity = (0.45 * sn * (1 - p)).toFixed(3);
-        sl.querySelector('.shade').style.opacity = (0.45 * sn * p).toFixed(3);
+        let ang = -180 * p + bend * 0.42; // 책등에 붙은 첫 조각의 각도
+        ang = Math.min(0, Math.max(-180, ang));
+        strips[0].style.transform = `rotateY(${ang}deg)`;
+        let tip = 0; // 종이 끝이 화면에서 어디까지 오는지(쪽 너비의 몇 배, 오른쪽 +)
+        const light = (a) => { const c = Math.cos(a * Math.PI / 180); return c; };
+        for (let i = 0; i < K; i += 1) {
+          if (i > 0) { const d = -bend * WT[i - 1]; ang += d; strips[i].style.transform = `rotateY(${d}deg)`; }
+          const c = light(ang); tip += c / K;
+          // 빛을 마주 보는 조각은 밝고, 옆으로 선 조각은 어둡다 → 휜 면이 둥글게 보인다
+          strips[i].style.setProperty('--shf', (c > 0 ? 0.02 + 0.30 * (1 - c) : 0).toFixed(3));
+          strips[i].style.setProperty('--shb', (c < 0 ? 0.03 + 0.26 * (1 + c) : 0).toFixed(3));
+        }
+        // 종이가 아래 쪽에 드리우는 그림자 — 종이 끝을 따라 움직인다
+        const shR = sr.querySelector('.shade'), shL = sl.querySelector('.shade');
+        shR.style.width = Math.min(100, Math.max(0, tip) * 100 + 14) + '%'; shR.style.opacity = (tip > 0 ? 0.55 * sn : 0).toFixed(3);
+        shL.style.width = Math.min(100, Math.max(0, -tip) * 100 + 14) + '%'; shL.style.opacity = (tip < 0 ? 0.55 * sn : 0).toFixed(3);
         bk.style.transform = `translateX(${shiftOf(b) + (shiftOf(b + 1) - shiftOf(b)) * ease(p)}px)`;
       };
       const settle = (b, p) => { cancelAnimationFrame(raf); anim = null; base = -1; s = p >= 0.5 ? b + 1 : b; rest(); };
