@@ -14,6 +14,7 @@ export default function Flipbook({ title, center, pages, w, h }) {
   const [zoom, setZoom] = useState(false);
   const [hint, setHint] = useState(true);
   const [fail, setFail] = useState(false);
+  const [busy, setBusy] = useState(false); // 넘기는 중
   const N = pages.length, ratio = w / h;
 
   useEffect(() => {
@@ -29,14 +30,16 @@ export default function Flipbook({ title, center, pages, w, h }) {
       if (mode === modeRef.current) return; modeRef.current = mode;
       if (pfRef.current) { try { pfRef.current.destroy(); } catch (e) {} pfRef.current = null; }
       el.innerHTML = '';
-      const bw = Math.floor(Math.min(availW, availH * ratio * (wantTwo ? 2 : 1)));
-      const box = document.createElement('div'); box.className = 'bookbox'; box.style.width = bw + 'px';
+      const bw = Math.floor(Math.min(availW, availH * ratio * (wantTwo ? 2 : 1)) / 4) * 4; // 4의 배수 → 표지를 가운데로 옮길 때 소수점 픽셀이 안 생겨 그림이 안 흐려짐
+      const box = document.createElement('div'); box.className = 'bookbox'; box.style.width = bw + 'px'; box.style.setProperty('--shift', (bw / 4) + 'px');
       const holder = document.createElement('div'); box.appendChild(holder); el.appendChild(box);
       pages.forEach((u, i) => { const d = document.createElement('div'); d.className = 'pg'; d.innerHTML = `<span class="pgn">${i + 1}</span><img alt="${i + 1}쪽" data-i="${i}" data-src="${u}" draggable="false">`; holder.appendChild(d); });
       feed(holder, curRef.current);
       const pf = new window.St.PageFlip(holder, { width: 600, height: Math.round(600 / ratio), size: 'stretch', minWidth: wantTwo ? 100 : Math.ceil(bw / 2) + 2, maxWidth: 3000, minHeight: 100, maxHeight: 4000, showCover: true, usePortrait: true, mobileScrollSupport: true, maxShadowOpacity: 0.35, flippingTime: 750, startPage: curRef.current, drawShadow: true, swipeDistance: 20 });
       pf.loadFromHTML(holder.querySelectorAll('.pg'));
       pf.on('flip', (e) => { curRef.current = e.data; setCur(e.data); setHint(false); feed(holder, e.data); });
+      // 넘기기 시작하는 순간 책을 가운데로 — 표지가 열리면서 자연스럽게 펼쳐지게(12-14)
+      pf.on('changeState', (e) => setBusy(e.data === 'flipping' || e.data === 'user_fold'));
       pfRef.current = pf; setTwo(wantTwo); setCur(curRef.current);
     };
     loadScript('/page-flip.js').then(() => { if (!dead) build(); }).catch(() => setFail(true));
@@ -58,7 +61,7 @@ export default function Flipbook({ title, center, pages, w, h }) {
   return (
     <main className="viewer">
       <header className="vhead"><b>{center}</b><span>{title}</span></header>
-      <div className={'stage' + (two && cur === 0 ? ' atcover' : two && N % 2 === 0 && cur >= N - 1 ? ' atend' : '')} ref={stage} />
+      <div className={'stage' + (busy ? '' : two && cur === 0 ? ' atcover' : two && N % 2 === 0 && cur >= N - 1 ? ' atend' : '')} ref={stage} />
       {hint && <div className="hint">👆 책 모서리를 누르거나 옆으로 밀어 넘겨 보세요</div>}
       <footer className="vbar">
         <button type="button" onClick={() => pfRef.current?.flipPrev()} disabled={cur === 0} aria-label="앞 쪽">◀</button>
