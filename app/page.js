@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 
 const WHO_KEY = 'guide-ebook-who';
 const OG = 'https://operation-guide-2027.vercel.app';
-const PAGE_W = 1400; // 쪽 그림 가로 크기(px)
+const PAGE_W = 1800; // 쪽 그림 가로 크기(px)
 
 const loadScript = (src) => new Promise((ok, no) => {
   if (document.querySelector(`script[src="${src}"]`)) return ok();
@@ -121,7 +121,7 @@ export default function Home() {
         page.cleanup();
         }
         if (i === 1) { w0 = canvas.width; h0 = canvas.height; }
-        let blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.84));
+        let blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.87));
         if (blob && blob.size > 3.8 * 1024 * 1024) blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.6));
         if (!blob) throw new Error(`${i}쪽을 그림으로 바꾸지 못했어요.`);
         const p = upload(i, blob).finally(() => running.delete(p)); running.add(p);
