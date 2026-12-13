@@ -76,12 +76,20 @@ export default function Home() {
     const auth = { owner: me.owner, tok: me.tok };
     try {
       setJob({ msg: 'PDF를 읽고 있어요…', done: 0, total: 0 });
-      await loadScript('/pdf.min.js');
-      const pdfjsLib = window.pdfjsLib; pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js';
       const data = await getBytes();
-      let pdf;
-      try { pdf = await pdfjsLib.getDocument({ data }).promise; } catch (e) { throw new Error(/password/i.test(String(e && e.message)) ? '암호가 걸린 PDF는 올릴 수 없어요. 암호를 풀어 다시 저장해 주세요.' : 'PDF 파일을 읽지 못했어요. 다른 PDF로 해 보시겠어요?'); }
-      const total = pdf.numPages;
+      // ① 크롬과 같은 방식(PDFium)으로 그린다 — pdf.js 는 운영안내서의 형광펜(무늬 채움)을 분홍색으로 잘못 그린다(12-14)
+      let fium = null;
+      try {
+        const m = await import(/* webpackIgnore: true */ '/pdfium/pdfium.js');
+        if (!window.__fium) window.__fium = await m.PDFiumLibrary.init({ wasmUrl: '/pdfium/pdfium.wasm' });
+        const u8 = data instanceof Uint8Array ? data : new Uint8Array(data);
+        fium = await window.__fium.loadDocument(u8);
+        if (!(fium.getPageCount() > 0)) { try { fium.destroy(); } catch (e2) {} fium = null; }
+      } catch (e) { fium = null; }
+      // ② 안 되면 예전 방식(pdf.js)
+      let pdf = null;
+      if (!fium) try { await loadScript('/pdf.min.js'); const pdfjsLib = window.pdfjsLib; pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.js'; pdf = await pdfjsLib.getDocument({ data }).promise; } catch (e) { throw new Error(/password/i.test(String(e && e.message)) ? '암호가 걸린 PDF는 올릴 수 없어요. 암호를 풀어 다시 저장해 주세요.' : 'PDF 파일을 읽지 못했어요. 다른 PDF로 해 보시겠어요?'); }
+      const total = fium ? fium.getPageCount() : pdf.numPages;
       if (total > 400) throw new Error('400쪽이 넘는 PDF는 올릴 수 없어요.');
       const st = await post({ action: 'start', ...auth, count: total, code: replace ? replace.code : undefined });
       let done = 0, w0 = 0, h0 = 0; const running = new Set();
@@ -96,20 +104,30 @@ export default function Home() {
       setJob({ msg: '쪽 그림을 만들어 올리고 있어요', done: 0, total });
       const canvas = document.createElement('canvas');
       for (let i = 1; i <= total; i += 1) {
+        if (fium) {
+          const pg = fium.getPage(i - 1);
+          const ow = pg.getOriginalSize().originalWidth || 595;
+          const r = await pg.render({ scale: Math.min(3, PAGE_W / ow), render: 'bitmap' });
+          canvas.width = r.width; canvas.height = r.height;
+          canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.data.buffer, r.data.byteOffset, r.width * r.height * 4).slice(), r.width, r.height), 0, 0);
+          try { pg.close(); } catch (e2) {}
+        } else {
         const page = await pdf.getPage(i);
         const v1 = page.getViewport({ scale: 1 });
         const vp = page.getViewport({ scale: Math.min(3, PAGE_W / v1.width) });
         canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
         const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp, intent: 'print' }).promise; // print: 탭을 숨겨도 멈추지 않게
+        page.cleanup();
+        }
         if (i === 1) { w0 = canvas.width; h0 = canvas.height; }
         let blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.84));
         if (blob && blob.size > 3.8 * 1024 * 1024) blob = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.6));
         if (!blob) throw new Error(`${i}쪽을 그림으로 바꾸지 못했어요.`);
-        page.cleanup();
         const p = upload(i, blob).finally(() => running.delete(p)); running.add(p);
         if (running.size >= 4) await Promise.race(running);
       }
+      if (fium) { try { fium.destroy(); } catch (e2) {} }
       await Promise.all(running);
       setJob({ msg: '마무리하고 있어요…', done: total, total });
       const fin = await post({ action: 'finish', ...auth, code: st.code, ver: st.ver, up: st.up, count: total, w: w0, h: h0, title: title.trim(), center: center.trim(), from, known: books });
