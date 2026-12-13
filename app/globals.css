@@ -1,0 +1,54 @@
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','맑은 고딕',sans-serif;color:#23324a;background:#f4f1ea;-webkit-text-size-adjust:100%}
+button,input{font:inherit}
+/* ── 부모님 화면(전자책) ── */
+.viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 30%,#5b6477 0%,#343b4b 60%,#252a36 100%);color:#fff;overflow:hidden}
+.vhead{flex:none;padding:10px 16px 6px;text-align:center;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vhead b{margin-right:8px}.vhead span{opacity:.8}
+.stage{flex:1;min-height:0;margin:4px 10px;display:flex;align-items:center;justify-content:center}
+.bookbox{filter:drop-shadow(0 14px 28px rgba(0,0,0,.45));transition:transform .6s ease}
+.stage.atcover .bookbox{transform:translateX(-25%)}.stage.atend .bookbox{transform:translateX(25%)}
+.pg{background:#fff;overflow:hidden}
+.pg img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;user-select:none;-webkit-user-drag:none}
+.pg .pgn{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#c9ced8;font-size:28px;font-weight:700}
+.hint{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:rgba(0,0,0,.62);padding:8px 16px;border-radius:20px;font-size:14px;white-space:nowrap;pointer-events:none;animation:fade 6s forwards}
+@keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
+.vbar{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(0,0,0,.28)}
+.vbar button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;min-width:44px;height:40px;padding:0 12px;font-size:16px;cursor:pointer}
+.vbar button:disabled{opacity:.35;cursor:default}
+.vbar button em{font-style:normal;font-size:13.5px}
+.vbar input[type=range]{flex:1;min-width:40px;accent-color:#ffd54a}
+.pno{font-size:14.5px;font-weight:700;white-space:nowrap;min-width:64px;text-align:center}.pno i{font-style:normal;font-weight:400;opacity:.7}
+.zoom{position:fixed;inset:0;background:rgba(15,18,26,.94);z-index:20;overflow:auto;-webkit-overflow-scrolling:touch}
+.zx{position:fixed;top:10px;right:10px;z-index:21;border:0;background:#ffd54a;color:#3a2b00;font-weight:800;border-radius:20px;padding:8px 16px;cursor:pointer}
+.zin{display:flex;flex-direction:column;align-items:center;gap:10px;padding:54px 0 20px}
+.zin img{width:min(1100px,100%);height:auto;display:block;background:#fff}
+.plain{overflow:auto;height:100%;padding:10px}.plain img{width:100%;max-width:900px;display:block;margin:0 auto 10px;background:#fff}
+@media (max-width:560px){.vbar button em{display:none}.vbar .full{display:none}.vhead{font-size:14px}}
+.none{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.nonebox{background:#fff;border-radius:18px;padding:28px 24px;text-align:center;max-width:420px;box-shadow:0 8px 30px rgba(30,60,110,.12)}.nonebox p{line-height:1.7;color:#5b6e88}
+/* ── 원장님 화면 ── */
+.top{background:#1f4e8c;color:#fff;padding:18px 16px}.top .in{max-width:860px;margin:0 auto}.top h1{margin:6px 0 4px;font-size:23px}.top p{margin:0;opacity:.9;font-size:14.5px;line-height:1.6}
+.homebtn{display:inline-block;background:#fff;color:#1f4e8c;font-weight:800;font-size:14px;padding:5px 12px;border-radius:20px;text-decoration:none}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px 70px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 3px 14px rgba(30,60,110,.08)}
+.card h2{margin:0 0 6px;font-size:18.5px}.card p{margin:6px 0;line-height:1.65;font-size:15px}
+.mute{color:#6a7b93;font-size:13.5px;line-height:1.6}
+label.f{display:block;font-weight:700;margin:10px 0 4px;font-size:14.5px}
+input.t{width:100%;padding:11px 12px;border:1.5px solid #cfd6e0;border-radius:10px;font-size:16px;background:#fff}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:800;background:#1f4e8c;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.gold{background:#ffc93c;color:#3a2b00}.btn.gray{background:#e9edf3;color:#33445c}.btn.red{background:#fdecea;color:#b3261e}.btn.sm{padding:7px 12px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:default}.btn.wide{width:100%;margin-top:14px}
+.err{color:#c0392b;font-size:14.5px;margin-top:10px;white-space:pre-line}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:700px){.two{grid-template-columns:1fr}}
+.pick{border:2px solid #dde3ec;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.pick h3{margin:0;font-size:16.5px}.pick .grow{flex:1}
+.bar{height:12px;background:#e6ebf2;border-radius:8px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;background:#ffc93c;transition:width .3s}
+.done{border:2px solid #9fd3ae;background:#f3fbf5}
+.qrrow{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:10px}.qrrow img{width:170px;height:170px;border:1px solid #dde3ec;border-radius:12px;background:#fff}
+.link{display:flex;gap:6px;margin:6px 0}.link input{flex:1;min-width:0;padding:9px 10px;border:1.5px solid #cfd6e0;border-radius:10px;font-size:15px;background:#fff}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.item{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #edf0f5;flex-wrap:wrap}.item:first-of-type{border-top:0}
+.item .thumb{width:54px;height:76px;object-fit:cover;border-radius:6px;border:1px solid #dde3ec;background:#f3f5f8}.item .nm{flex:1;min-width:160px}.item .nm b{display:block;font-size:16px}
+.note{background:#fff8e1;border:1.5px solid #f0d58a;border-radius:12px;padding:11px 13px;font-size:14.5px;line-height:1.6;margin-bottom:14px}
+.center{max-width:440px;margin:30px auto}
