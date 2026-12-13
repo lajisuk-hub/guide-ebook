@@ -10,12 +10,38 @@ const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 // 종이는 책등 쪽은 덜 휘고 바깥쪽(잡는 쪽)이 더 많이 휜다 — 조각마다 휘는 몫
 const WT = (() => { const a = []; let sum = 0; for (let i = 1; i < K; i += 1) { const v = Math.pow(i / (K - 1), 1.6) + 0.15; a.push(v); sum += v; } return a.map((v) => v / sum); })();
 
+// 종이 넘기는 소리 — 녹음 파일 없이 그 자리에서 만든다(바스락 + 스윽). 누른 뒤에만 소리가 나므로 브라우저가 막지 않는다.
+let actx = null;
+function paperSound(len) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!actx) actx = new AC(); if (actx.state === 'suspended') actx.resume();
+    const dur = Math.max(0.22, Math.min(0.55, 0.5 * len)), sr = actx.sampleRate, n = Math.floor(sr * dur);
+    const buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < n; i += 1) {
+      const t = i / n;
+      const env = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.15)), 1.6) * (0.55 + 0.45 * Math.sin(t * 38) * Math.sin(t * 11)); // 스윽 하고 커졌다 작아짐 + 잔떨림
+      const crackle = Math.random() < 0.012 ? (Math.random() * 2 - 1) * 0.9 : 0;                                              // 바스락
+      const w = Math.random() * 2 - 1; last = last * 0.35 + w * 0.65;
+      d[i] = (last * 0.8 + crackle) * env;
+    }
+    const src = actx.createBufferSource(); src.buffer = buf;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.7;
+    const now = actx.currentTime; bp.frequency.setValueAtTime(1500, now); bp.frequency.linearRampToValueAtTime(4200, now + dur * 0.55); bp.frequency.linearRampToValueAtTime(2400, now + dur);
+    const hp = actx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 700;
+    const g = actx.createGain(); g.gain.value = 0.32;
+    src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(actx.destination); src.start();
+  } catch (e) {}
+}
+
 export default function Flipbook({ title, center, pages, w, h }) {
   const stage = useRef(null), eng = useRef(null), curRef = useRef(0);
   const [cur, setCur] = useState(0);
   const [two, setTwo] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [hint, setHint] = useState(true);
+  const [snd, setSnd] = useState(true); const sndRef = useRef(true);
   const N = pages.length, ratio = w / h;
 
   useEffect(() => {
@@ -83,6 +109,7 @@ export default function Flipbook({ title, center, pages, w, h }) {
       const run = (b, from, to, dir) => {
         const t0 = performance.now(), dur = Math.max(160, TIME * Math.abs(to - from));
         anim = { b, to };
+        if (sndRef.current && Math.abs(to - from) > 0.25) paperSound(Math.abs(to - from));
         const step = (now) => { const t = Math.min(1, (now - t0) / dur), p = from + (to - from) * ease(t); frame(b, p, dir); if (t < 1) raf = requestAnimationFrame(step); else settle(b, to); };
         raf = requestAnimationFrame(step);
       };
@@ -126,6 +153,7 @@ export default function Flipbook({ title, center, pages, w, h }) {
     window.addEventListener('resize', onResize);
     const onKey = (e) => { if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') eng.current?.next(); if (e.key === 'ArrowLeft' || e.key === 'PageUp') eng.current?.prev(); if (e.key === 'Escape') setZoom(false); };
     window.addEventListener('keydown', onKey);
+    try { if (localStorage.getItem('ebook-sound') === 'off') { sndRef.current = false; setSnd(false); } } catch (e) {}
     const t2 = setTimeout(() => setHint(false), 6000);
     return () => { dead = true; clearTimeout(timer); clearTimeout(t2); window.removeEventListener('resize', onResize); window.removeEventListener('keydown', onKey); eng.current?.stop(); eng.current = null; };
   }, []);
@@ -133,6 +161,7 @@ export default function Flipbook({ title, center, pages, w, h }) {
   // 두 쪽 펼침일 때 지금 보이는 쪽들 (표지는 혼자)
   const shown = !two ? [cur] : cur === 0 ? [0] : [cur, cur + 1].filter((i) => i < N);
   const label = shown.map((i) => i + 1).join('–');
+  const toggleSnd = () => { const v = !sndRef.current; sndRef.current = v; setSnd(v); try { localStorage.setItem('ebook-sound', v ? 'on' : 'off'); } catch (e) {} if (v) paperSound(0.6); };
   const full = () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen?.(); else d.requestFullscreen?.().catch(() => {}); };
 
   return (
@@ -145,6 +174,7 @@ export default function Flipbook({ title, center, pages, w, h }) {
         <input type="range" min="0" max={N - 1} value={cur} onChange={(e) => eng.current?.goto(+e.target.value)} aria-label="쪽 이동" />
         <span className="pno">{label} <i>/ {N}</i></span>
         <button type="button" onClick={() => eng.current?.next()} disabled={shown[shown.length - 1] >= N - 1} aria-label="다음 쪽">▶</button>
+        <button type="button" className="tool" onClick={toggleSnd} aria-label={snd ? '소리 끄기' : '소리 켜기'} title={snd ? '종이 소리 끄기' : '종이 소리 켜기'}>{snd ? '🔊' : '🔇'}</button>
         <button type="button" className="tool" onClick={() => setZoom(true)}>🔍<em> 크게</em></button>
         <button type="button" className="tool full" onClick={full}>⛶<em> 전체 화면</em></button>
       </footer>

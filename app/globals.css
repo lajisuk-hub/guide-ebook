@@ -38,7 +38,7 @@ button,input{font:inherit}
 .zin{display:flex;flex-direction:column;align-items:center;gap:10px;padding:54px 0 20px}
 .zin img{width:min(1100px,100%);height:auto;display:block;background:#fff}
 .plain{overflow:auto;height:100%;padding:10px}.plain img{width:100%;max-width:900px;display:block;margin:0 auto 10px;background:#fff}
-@media (max-width:560px){.vbar button em{display:none}.vbar .full{display:none}.vhead{font-size:14px}}
+@media (max-width:560px){.vbar{gap:6px;padding-left:8px;padding-right:8px}.vbar button{min-width:40px;padding:0 8px}.pno{min-width:52px}.vbar button em{display:none}.vbar .full{display:none}.vhead{font-size:14px}}
 .none{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}.nonebox{background:#fff;border-radius:18px;padding:28px 24px;text-align:center;max-width:420px;box-shadow:0 8px 30px rgba(30,60,110,.12)}.nonebox p{line-height:1.7;color:#5b6e88}
 /* ── 원장님 화면 ── */
 .top{background:#1f4e8c;color:#fff;padding:18px 16px}.top .in{max-width:860px;margin:0 auto}.top h1{margin:6px 0 4px;font-size:23px}.top p{margin:0;opacity:.9;font-size:14.5px;line-height:1.6}
